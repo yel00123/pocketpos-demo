@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory & Sales — PocketPOS</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-left">
+      <div class="brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+        <span>PocketPOS</span>
+      </div>
+      <nav class="nav-links">
+        <a href="index.html">Cashier</a>
+        <a href="inventory.html" class="active">Inventory</a>
+      </nav>
+    </div>
+    <button class="btn-logout" id="logoutBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+      <span>Exit</span>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Today's Sales</div>
+        <div class="stat-value num" id="todaySales">₱0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value num" id="totalProducts">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Low Stock Items</div>
+        <div class="stat-value num" id="lowStockCount">0</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" placeholder="Search item name, barcode, or category..." />
+      </div>
+      <div class="action-btns">
+        <button class="btn btn-outline" id="exportSalesBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Export Sales CSV</span>
+        </button>
+        <button class="btn btn-primary" id="openAddModal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          <span>Add Item</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item Name</th>
+            <th>Barcode</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="productTableBody">
+          <tr><td colspan="6" style="text-align:center; color:#64748B;">Loading inventory...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Add / Edit Product Modal -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Product</h2>
+        <button class="icon-btn" id="closeModal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="productId" />
+        <div class="field">
+          <label for="pName">Product Name</label>
+          <input type="text" id="pName" required placeholder="e.g. Bottled Water 500ml" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="pBarcode">Barcode / SKU</label>
+            <input type="text" id="pBarcode" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="pCategory">Category</label>
+            <input type="text" id="pCategory" value="General" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="pPrice">Selling Price</label>
+            <input type="number" step="0.01" min="0" id="pPrice" required placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="pStock">Current Stock</label>
+            <input type="number" min="0" id="pStock" required placeholder="0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveProductBtn">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Delete Product</h2>
+        <button class="icon-btn" id="closeDeleteModal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="confirm-text">Are you sure you want to delete <strong id="deleteTargetName" style="color:var(--text-main);"></strong>? This action cannot be undone.</p>
+      <p id="deleteErrorMsg" style="color:var(--danger); font-size:13px; margin-top:10px; display:none;"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/config.js"></script>
+  <script>
+    let allProducts = [];
+
+    if (typeof PocketDB === "undefined" || !PocketDB.getSession()) {
+      window.location.href = "/login/login.html";
+    } else {
+      loadProducts();
+      loadTodaySales();
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (typeof PocketDB !== "undefined") PocketDB.signOut();
+      window.location.href = "/login/login.html";
+    });
+
+    async function loadProducts() {
+      const tbody = document.getElementById("productTableBody");
+      try {
+        const data = await PocketDB.query("products", "GET", {
+          query: "?select=*&order=name.asc"
+        });
+        allProducts = data || [];
+        document.getElementById("totalProducts").textContent = allProducts.length;
+        document.getElementById("lowStockCount").textContent = allProducts.filter(p => p.stock <= 5).length;
+        renderTable(allProducts);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#DC2626;">Error: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById("productTableBody");
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748B;">No products found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = items.map(p => `
+        <tr>
+          <td style="font-weight:500;">${escapeHtml(p.name)}</td>
+          <td class="num" style="color:#64748B;">${escapeHtml(p.barcode || "—")}</td>
+          <td>${escapeHtml(p.category || "General")}</td>
+          <td class="num">₱${Number(p.price).toFixed(2)}</td>
+          <td class="num">
+            <span class="badge ${p.stock <= 5 ? "badge-low" : "badge-ok"}">${p.stock} left</span>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button class="icon-btn" onclick="editProduct('${p.id}')" title="Edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              </button>
+              <button class="icon-btn del" onclick="deleteProduct('${p.id}', '${escapeHtml(p.name)}')" title="Delete">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = allProducts.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+      );
+      renderTable(filtered);
+    });
+
+    async function loadTodaySales() {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      try {
+        const data = await PocketDB.query("sales", "GET", {
+          query: `?select=total_amount&created_at=gte.${encodeURIComponent(startOfDay.toISOString())}`
+        });
+        if (data) {
+          const sum = data.reduce((acc, row) => acc + Number(row.total_amount), 0);
+          document.getElementById("todaySales").textContent = "₱" + sum.toFixed(2);
+        }
+      } catch (e) {}
+    }
+
+    const modal = document.getElementById("productModal");
+    const form = document.getElementById("productForm");
+
+    document.getElementById("openAddModal").addEventListener("click", () => {
+      form.reset();
+      document.getElementById("productId").value = "";
+      document.getElementById("modalTitle").textContent = "Add Product";
+      modal.classList.add("open");
+    });
+
+    [document.getElementById("closeModal"), document.getElementById("cancelModal")].forEach(btn => {
+      btn.addEventListener("click", () => modal.classList.remove("open"));
+    });
+
+    window.editProduct = (id) => {
+      const p = allProducts.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("productId").value = p.id;
+      document.getElementById("pName").value = p.name;
+      document.getElementById("pBarcode").value = p.barcode || "";
+      document.getElementById("pCategory").value = p.category || "General";
+      document.getElementById("pPrice").value = p.price;
+      document.getElementById("pStock").value = p.stock;
+      document.getElementById("modalTitle").textContent = "Edit Product";
+      modal.classList.add("open");
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("productId").value;
+      const payload = {
+        name: document.getElementById("pName").value.trim(),
+        barcode: document.getElementById("pBarcode").value.trim() || null,
+        category: document.getElementById("pCategory").value.trim() || "General",
+        price: parseFloat(document.getElementById("pPrice").value),
+        stock: parseInt(document.getElementById("pStock").value, 10)
+      };
+
+      try {
+        if (id) {
+          await PocketDB.query("products", "PATCH", {
+            query: `?id=eq.${id}`,
+            body: payload
+          });
+        } else {
+          await PocketDB.query("products", "POST", {
+            body: [payload]
+          });
+        }
+        modal.classList.remove("open");
+        loadProducts();
+      } catch (err) {
+        alert("Save failed: " + err.message);
+      }
+    });
+
+    let deleteTargetId = null;
+    const deleteModal = document.getElementById("deleteModal");
+    const deleteErrorMsg = document.getElementById("deleteErrorMsg");
+    const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+    window.deleteProduct = (id, name) => {
+      deleteTargetId = id;
+      document.getElementById("deleteTargetName").textContent = name;
+      deleteErrorMsg.style.display = "none";
+      deleteErrorMsg.textContent = "";
+      confirmDeleteBtn.disabled = false;
+      confirmDeleteBtn.textContent = "Delete";
+      deleteModal.classList.add("open");
+    };
+
+    [document.getElementById("closeDeleteModal"), document.getElementById("cancelDeleteBtn")].forEach(btn => {
+      btn.addEventListener("click", () => {
+        deleteModal.classList.remove("open");
+        deleteTargetId = null;
+      });
+    });
+
+    confirmDeleteBtn.addEventListener("click", async () => {
+      if (!deleteTargetId) return;
+      confirmDeleteBtn.disabled = true;
+      confirmDeleteBtn.textContent = "Deleting...";
+      deleteErrorMsg.style.display = "none";
+
+      try {
+        await PocketDB.query("products", "DELETE", {
+          query: `?id=eq.${deleteTargetId}`
+        });
+        deleteModal.classList.remove("open");
+        deleteTargetId = null;
+        loadProducts();
+      } catch (err) {
+        deleteErrorMsg.textContent = "Delete failed: " + err.message;
+        deleteErrorMsg.style.display = "block";
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.textContent = "Delete";
+      }
+    });
+
+    document.getElementById("exportSalesBtn").addEventListener("click", async () => {
+      try {
+        const data = await PocketDB.query("sales", "GET", {
+          query: "?select=*&order=created_at.desc"
+        });
+
+        if (!data || !data.length) {
+          alert("No sales records available to export.");
+          return;
+        }
+
+        const headers = ["Sale ID", "Date", "Items Count", "Total Amount", "Cash Received", "Change"];
+        const rows = data.map(s => [
+          s.id,
+          new Date(s.created_at).toLocaleString(),
+          Array.isArray(s.items) ? s.items.reduce((sum, i) => sum + i.qty, 0) : 0,
+          Number(s.total_amount).toFixed(2),
+          Number(s.cash_received).toFixed(2),
+          Number(s.change_amount).toFixed(2)
+        ]);
+
+        const csvContent = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `sales-report-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      } catch (err) {
+        alert("Export failed: " + err.message);
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
